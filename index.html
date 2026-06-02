@@ -67,6 +67,10 @@
         .submit-btn:active {
             background-color: #0056b3;
         }
+        .submit-btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
         #toast {
             display: none;
             background-color: #28a745;
@@ -119,7 +123,6 @@
 
 <script>
     function updateValue(elementId, value) {
-        // 保持一位小数显示
         document.getElementById(elementId).innerText = parseFloat(value).toFixed(1);
     }
 
@@ -129,29 +132,63 @@
         const ph = document.getElementById('ph').value;
         const oxygen = document.getElementById('oxygen').value;
 
-        // 这里是模拟提交，后续我们可以把这里替换为真实的 API 请求
-        console.log(`准备提交：${pond}, 水温:${temp}, pH:${ph}, 溶氧量:${oxygen}`);
+        // 获取当前时间，格式如：2026/06/02 14:30:00
+        const now = new Date();
+        const timeString = now.toLocaleString('zh-CN', { hour12: false });
 
-        // 显示成功提示
-        const toast = document.getElementById('toast');
-        toast.innerText = `【${pond}】数据上传成功！`;
-        toast.style.display = 'block';
+        // 👇👇👇 你的专属链接填在这里 👇👇👇
+        const webhook_url = "https://script.google.com/macros/s/AKfycbzzS5dlvnXkFb3zwtRRog8cu-40gGTBg5pQ6WOM3husCER2G34ZXJClg0QCmiNxTKMd/exec"; 
+        // 👆👆👆 你的专属链接填在这里 👆👆👆
 
-        // 2秒后隐藏提示并重置表单
-        setTimeout(() => {
-            toast.style.display = 'none';
-            // 重置为默认值
-            document.getElementById('pond').value = '1号塘';
-            
-            document.getElementById('temp').value = 25;
-            updateValue('temp-val', 25);
-            
-            document.getElementById('ph').value = 7.5;
-            updateValue('ph-val', 7.5);
-            
-            document.getElementById('oxygen').value = 6.0;
-            updateValue('oxygen-val', 6.0);
-        }, 2000);
+        // 准备打包数据
+        const payload = {
+            "time": timeString,
+            "pond": pond,
+            "temp": temp,
+            "ph": ph,
+            "oxygen": oxygen
+        };
+
+        // 禁用按钮防止重复点击
+        const btn = document.querySelector('.submit-btn');
+        btn.innerText = "数据跨洋传输中...";
+        btn.disabled = true;
+
+        // 呼叫数字快递员，把数据发走 (使用 no-cors 模式防止谷歌报错)
+        fetch(webhook_url, {
+            method: 'POST',
+            mode: 'no-cors', 
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(() => {
+            // 显示成功提示
+            const toast = document.getElementById('toast');
+            toast.innerText = `【${pond}】数据已安全到达谷歌表格！`;
+            toast.style.display = 'block';
+
+            // 恢复按钮并重置表单
+            setTimeout(() => {
+                toast.style.display = 'none';
+                btn.innerText = "确认提交";
+                btn.disabled = false;
+                
+                document.getElementById('pond').value = '1号塘';
+                document.getElementById('temp').value = 25;
+                updateValue('temp-val', 25);
+                document.getElementById('ph').value = 7.5;
+                updateValue('ph-val', 7.5);
+                document.getElementById('oxygen').value = 6.0;
+                updateValue('oxygen-val', 6.0);
+            }, 2000);
+        })
+        .catch(error => {
+            alert("网络信号不好，发送失败了，请稍后再试！");
+            btn.innerText = "确认提交";
+            btn.disabled = false;
+        });
     }
 </script>
 
